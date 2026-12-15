@@ -497,8 +497,7 @@ popd > /dev/null
 ################################################################################################################
 
 # Obtains the current git hash and tag and stores them in the appropriate jsons.
-python3 "${SUBMITTY_INSTALL_DIR}/.setup/bin/track_git_version.py"
-chmod o+r "${SUBMITTY_INSTALL_DIR}/config/version.json"
+python3 "${SUBMITTY_INSTALL_DIR}/.setup/bin/track_git_version.py" || exit 1
 
 # COPY THE 1.0 Grading Website if not in worker mode
 if [ "${IS_WORKER}" == 0 ]; then

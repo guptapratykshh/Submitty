@@ -89,6 +89,12 @@ SUBMITTY_REPOSITORY=$(jq -r '.submitty_repository' ${SUBMITTY_CONFIG_DIR:?}/subm
 source ${SUBMITTY_REPOSITORY:?}/.setup/install_submitty/get_globals.sh "config=${SUBMITTY_CONFIG_DIR:?}"
 source ${SUBMITTY_REPOSITORY:?}/.setup/bin/versions.sh
 
+# Site-only installs can run without the full installer's version tracking step.
+if [[ ! -s "${SUBMITTY_CONFIG_DIR}/version.json" ]]; then
+    python3 "${SUBMITTY_REPOSITORY}/.setup/bin/track_git_version.py" \
+        --config-dir "${SUBMITTY_CONFIG_DIR}" || exit 1
+fi
+
 mkdir -p ${SUBMITTY_INSTALL_DIR}/site/public
 
 pushd /tmp > /dev/null

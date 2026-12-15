@@ -1,16 +1,22 @@
 #!/usr/bin/env python3
 
-import os
+import argparse
 import json
+import os
+from pathlib import Path
 import subprocess
 import sys
+import tempfile
 
 CURRENT_PATH = os.path.dirname(os.path.realpath(__file__))
 CONFIG_DIR = os.path.join(CURRENT_PATH, "..", "..", "config")
 
 if __name__ == "__main__":
-  submitty_config = os.path.join(CONFIG_DIR, 'submitty.json')
-  json_dir = os.path.join(CONFIG_DIR, "version.json")
+  parser = argparse.ArgumentParser(description="Record the installed Submitty version")
+  parser.add_argument("--config-dir", type=Path, default=Path(CONFIG_DIR))
+  args = parser.parse_args()
+  submitty_config = args.config_dir / "submitty.json"
+  version_path = args.config_dir / "version.json"
   try:
     with open (submitty_config, 'r') as infile:
       config_dict = json.load(infile)
@@ -50,9 +56,14 @@ if __name__ == "__main__":
   output_dict["short_installed_commit"] = current_short_commit_hash
   output_dict["most_recent_git_tag"] = current_git_tag
 
+  temporary_path = None
   try:
-    #Update config/submitty.json to reflect the current commit hash.
-    with open(json_dir, 'w') as outfile:
-       json.dump(output_dict, outfile, indent=2)
-  except:
-    print("ERROR: could not write to {0}".format(json_dir))
+    with tempfile.NamedTemporaryFile("w", dir=args.config_dir, delete=False) as outfile:
+      temporary_path = Path(outfile.name)
+      json.dump(output_dict, outfile, indent=2)
+    temporary_path.chmod(0o644)
+    temporary_path.replace(version_path)
+  except OSError as exc:
+    if temporary_path is not None:
+      temporary_path.unlink(missing_ok=True)
+    sys.exit(f"ERROR: could not write to {version_path}: {exc}")
